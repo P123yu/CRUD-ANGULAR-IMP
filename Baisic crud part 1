@@ -1,0 +1,687 @@
+
+
+// service ================================================================================================================================
+
+// user.ts ================================================================================================================================
+
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable, tap } from 'rxjs';
+import { Cities } from '../shared/service/cities';
+import { AppConstants } from '../util/AppConstants';
+
+@Injectable({
+  providedIn: 'root',
+})
+export class User {
+  private readonly http = inject(HttpClient);
+  private readonly cityService = inject(Cities);
+
+  private url: string = AppConstants.API_BASE_URL + '/user';
+
+  // get all users
+
+  getAllUsers(): Observable<any> {
+    return this.http.get<any>(this.url + AppConstants.READ_ALL_API).pipe(
+      tap((users) => {
+        this.cityService.setCities(users?.data?.map((user: any) => user.city));
+      })
+    );
+  }
+
+  createUser(data: any): Observable<any> {
+    return this.http.post<any>(this.url + AppConstants.CREATE_API, data);
+  }
+
+  updateUser(data: any): Observable<any> {
+    return this.http.put<any>(this.url + AppConstants.UPDATE_API, data);
+  }
+
+  deleteUser(id: string): Observable<any> {
+    return this.http.delete<any>(this.url + AppConstants.DELETE_API + '/' + id);
+  }
+
+  // using request param
+
+  // deleteUser(id: number): Observable<any> {
+  //   const params = new HttpParams().set('id', id.toString());
+  //   return this.http.delete(this.url, {params});
+  // }
+
+}
+
+
+=========================  component 
+
+// create.ts ------------------------------------------------------------------------------------------------------------------------------ 
+ 
+
+// import { Component, inject } from '@angular/core';
+// import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+// import { ToastrService } from 'ngx-toastr';
+// import { User } from '../../service/user';
+// import { AppConstants } from '../../util/AppConstants';
+
+// @Component({
+//   selector: 'app-create',
+//   imports: [ReactiveFormsModule],
+//   templateUrl: './create.html',
+//   styleUrl: './create.scss',
+// })
+// export class Create {
+//   private readonly fb = inject(FormBuilder);
+//   private readonly userService = inject(User);
+//   private toast = inject(ToastrService);
+
+//   userForm = this.fb.nonNullable.group({
+//     id: [''],
+//     name: ['', Validators.required],
+//     city: ['', Validators.required],
+//     marks: ['', Validators.required],
+//   });
+
+//   ngOnInit(): void {}
+
+//   onSaveClick(): void {
+//     if (this.userForm.valid) {
+//       const data = this.userForm.value;
+//       if (!data?.id) {
+//         this.userService.createUser(data).subscribe({
+//           next: (response) => {
+//             if (response.success == AppConstants.SUCCESS_STATUS) {
+//               this.userForm.reset();
+//               if (response.message) {
+//                 this.toast.success(response.message);
+//               }
+//             } else {
+//               this.toast.error(AppConstants.TOAST_ERROR);
+//             }
+//           },
+//         });
+//       }
+//     }
+//   }
+// }
+
+// with loader
+
+// import { Component, inject } from '@angular/core';
+// import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+// import { NgxLoadingModule } from 'ngx-loading';
+// import { ToastrService } from 'ngx-toastr';
+// import { finalize } from 'rxjs/operators';
+
+// import { AsyncPipe } from '@angular/common';
+// import { User } from '../../service/user';
+// import { Loading } from '../../shared/service/loading';
+// import { AppConstants } from '../../util/AppConstants';
+
+// @Component({
+//   selector: 'app-create',
+//   standalone: true,
+//   imports: [ReactiveFormsModule, NgxLoadingModule, AsyncPipe],
+//   templateUrl: './create.html',
+//   styleUrl: './create.scss',
+// })
+// export class Create {
+//   private readonly fb = inject(FormBuilder);
+//   private readonly userService = inject(User);
+//   private readonly toast = inject(ToastrService);
+//   public readonly loadingService = inject(Loading);
+
+//   userForm = this.fb.nonNullable.group({
+//     id: [''],
+//     name: ['', Validators.required],
+//     city: ['', Validators.required],
+//     marks: ['', Validators.required],
+//   });
+
+//   ngOnInit(): void {
+//     this.loadRecords();
+//   }
+
+//   usersList: any[] = [];
+
+//   loadRecords() {
+//     this.loadingService.show();
+//     this.userService
+//       .getAllUsers()
+//       .pipe(finalize(() => this.loadingService.hide()))
+//       .subscribe({
+//         next: (response) => {
+//           console.log(response?.data);
+//           if (response.success === AppConstants.SUCCESS_STATUS) {
+//             console.log(response?.data, '90');
+//             this.usersList = response?.data;
+//             console.log(response?.data);
+//             console.log(this.usersList);
+//             this.toast.success(response.message);
+//           }
+//         },
+//         error: () => {
+//           this.toast.error(AppConstants.TOAST_ERROR);
+//         },
+//       });
+//   }
+
+//   onSaveClick(): void {
+//     if (this.userForm.valid) {
+//       const data = this.userForm.value;
+//       if (!data?.id) {
+//         this.loadingService.show();
+//         this.userService
+//           .createUser(data)
+//           .pipe(finalize(() => this.loadingService.hide()))
+//           .subscribe({
+//             next: (response) => {
+//               if (response.success === AppConstants.SUCCESS_STATUS) {
+//                 this.userForm.reset();
+//                 if (response.message) {
+//                   this.toast.success(response.message);
+//                   this.loadRecords();
+//                 }
+//               } else {
+//                 this.toast.error(AppConstants.TOAST_ERROR);
+//               }
+//             },
+//             error: () => {
+//               this.toast.error('Something went wrong.');
+//             },
+//           });
+//       }
+//     } else {
+//       this.toast.warning('Please fill all required fields');
+//     }
+//   }
+// }
+
+import { Component, inject } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { NgxLoadingModule } from 'ngx-loading';
+import { ToastrService } from 'ngx-toastr';
+import { finalize } from 'rxjs/operators';
+
+import { AsyncPipe } from '@angular/common';
+import { User } from '../../service/user';
+import { Cities } from '../../shared/service/cities';
+import { Loading } from '../../shared/service/loading';
+import { AppConstants } from '../../util/AppConstants';
+
+@Component({
+  selector: 'app-create',
+  standalone: true,
+  imports: [ReactiveFormsModule, NgxLoadingModule, AsyncPipe],
+  templateUrl: './create.html',
+  styleUrl: './create.scss',
+})
+export class Create {
+  private readonly fb = inject(FormBuilder);
+  private readonly userService = inject(User);
+  private readonly toast = inject(ToastrService);
+  public readonly loadingService = inject(Loading);
+  private readonly cityService = inject(Cities);
+
+  userForm = this.fb.nonNullable.group({
+    id: [''],
+    name: ['', Validators.required],
+    city: ['', Validators.required],
+    marks: ['', Validators.required],
+  });
+  AppConstants: any;
+
+  ngOnInit(): void {
+    this.loadRecords();
+  }
+
+  usersList: any[] = [];
+  editorType: string = AppConstants.CREATE;
+
+  selectedRecord: any;
+
+  cities: string[] = [];
+
+  loadCities() {
+    //  this.userService.getAllUsers().subscribe();
+    // this.cityService.cities$.subscribe((res) => {
+    //   this.cities = res;
+    //   console.log('Cities from service:', this.cities);
+    // });
+
+    this.cityService.cities$.subscribe((res) => {
+      this.cities = res;
+      console.log('Cities from service:', this.cities);
+    });
+  }
+
+  loadRecords() {
+    this.loadingService.show();
+    this.userService
+      .getAllUsers()
+      .pipe(finalize(() => this.loadingService.hide()))
+      .subscribe({
+        next: (response) => {
+          if (response.success === AppConstants.SUCCESS_STATUS) {
+            this.usersList = response?.data;
+            this.loadCities();
+          }
+        },
+        error: () => {
+          this.toast.error(AppConstants.TOAST_ERROR);
+        },
+      });
+  }
+
+  onEditClick(value: any) {
+    this.userForm.patchValue(value);
+    this.editorType = AppConstants.UPDATE;
+  }
+
+  onClearClick() {
+    this.userForm.reset();
+    this.editorType = AppConstants.CREATE;
+  }
+
+  onDeleteClick(id: any) {
+    this.userService.deleteUser(id).subscribe({
+      next: (response) => {
+        if (response.success == AppConstants.SUCCESS_STATUS) {
+          const index = this.usersList.findIndex((user) => user.id === id);
+          this.usersList = this.usersList.filter((_, i) => i !== index);
+          this.userForm.reset();
+          if (response.message) {
+            this.toast.success(response.message);
+          }
+        }
+      },
+      error: (err) => {
+        console.error('Error loading template:', err);
+      },
+    });
+  }
+
+  onSaveClick() {
+    if (this.userForm.valid) {
+      const data = this.userForm.value;
+      if (!data?.id) {
+        this.loadingService.show();
+        this.userService
+          .createUser(data)
+          .pipe(finalize(() => this.loadingService.hide()))
+          .subscribe({
+            next: (response) => {
+              if (response.success === AppConstants.SUCCESS_STATUS) {
+                this.userForm.reset();
+                if (response.message) {
+                  this.toast.success(response.message);
+                  this.loadRecords();
+                }
+              } else {
+                this.toast.error(AppConstants.TOAST_ERROR);
+              }
+            },
+            error: () => {
+              this.toast.error('Something went wrong.');
+            },
+          });
+      } else {
+        this.userService.updateUser(data).subscribe({
+          next: (response) => {
+            if (response.success === AppConstants.SUCCESS_STATUS) {
+              const updatedUser = response.data;
+              const index = this.usersList.findIndex((user) => user.id === updatedUser.id);
+              if (index !== -1) {
+                this.usersList[index] = updatedUser;
+              }
+              this.userForm.reset();
+              this.editorType = AppConstants.CREATE;
+              if (response.message) {
+                this.toast.success(response.message);
+              }
+            }
+          },
+          error: (err) => {
+            console.error('Error loading template:', err);
+          },
+        });
+      }
+    }
+  }
+}
+
+
+
+
+// create.html  ---------------------------------------------------------------------------------------------------------------------------
+
+<p>create works!</p>
+
+<ngx-loading [show]="(loadingService.isLoading$ | async) ?? false"></ngx-loading>
+
+<form [formGroup]="userForm">
+  <p>Name</p>
+  <input placeholder="name" formControlName="name" required />
+  @if (userForm.get('name')?.invalid && (userForm.get('name')?.dirty ||
+  userForm.get('name')?.touched)) {
+  <p class="error">Name is required</p>
+  }
+
+  <p>City</p>
+  <input placeholder="city" formControlName="city" required />
+  @if (userForm.get('city')?.invalid && (userForm.get('city')?.dirty ||
+  userForm.get('city')?.touched)) {
+  <p class="error">City is required</p>
+  }
+
+  <p>Marks</p>
+  <input type="number" placeholder="marks" formControlName="marks" required />
+  @if (userForm.get('marks')?.invalid && (userForm.get('marks')?.dirty ||
+  userForm.get('marks')?.touched)) {
+  <p class="error">Marks are required</p>
+  }
+
+  <!-- <div class="m-t-8 d-flex justify-content-end">
+    <button [disabled]="userForm.invalid" (click)="onSaveClick()">Submit</button>
+  </div> -->
+</form>
+
+<div class="m-t-8 d-flex justify-content-end">
+  @if(editorType === "Update") {
+  <button type="button" (click)="onClearClick()">Clear</button>
+  }
+
+  <button (click)="onSaveClick()">
+    {{ editorType }}
+  </button>
+</div>
+
+@for (user of usersList; track user?.id) {
+<p>{{ user?.name }}</p>
+<button (click)="onEditClick(user)">edit</button>
+<button (click)="onDeleteClick(user?.id)">delete</button>
+}
+
+
+
+============================================= READ COMPONENT ===================================================================================================
+
+//  HTML ====================================================
+
+
+<!-- <p>home works!</p>
+
+@for (user of usersList; track user?.id) {
+<p>{{ user?.name }}</p>
+} -->
+
+<ngx-loading [show]="(loadingService.isLoading$ | async) ?? false"></ngx-loading>
+
+<p>home works!</p>
+
+@for (user of usersList; track user?.id) {
+<p>{{ user?.name }}</p>
+}
+
+
+
+
+// home.ts =================================================================================
+
+
+// import { Component, inject } from '@angular/core';
+// import { User } from '../../service/user';
+
+// @Component({
+//   selector: 'app-home',
+//   imports: [],
+//   templateUrl: './home.html',
+//   styleUrl: './home.scss',
+// })
+// export class Home {
+//   private readonly userService = inject(User);
+
+//   ngOnInit(): void {
+//     this.getAllUsers();
+//   }
+
+//   usersList: any[] = [];
+
+//   getAllUsers() {
+//     this.userService.getAllUsers().subscribe((response) => {
+//       this.usersList = response?.data;
+//     });
+//   }
+// }
+
+import { AsyncPipe } from '@angular/common';
+import { Component, inject } from '@angular/core';
+import { NgxLoadingModule } from 'ngx-loading';
+import { ToastrService } from 'ngx-toastr';
+import { finalize } from 'rxjs';
+import { User } from '../../service/user';
+import { Loading } from '../../shared/service/loading';
+import { AppConstants } from '../../util/AppConstants';
+
+@Component({
+  selector: 'app-home',
+  imports: [NgxLoadingModule, AsyncPipe],
+  templateUrl: './home.html',
+  styleUrl: './home.scss',
+})
+export class Home {
+  private readonly userService = inject(User);
+  private readonly toast = inject(ToastrService);
+  public readonly loadingService = inject(Loading);
+
+  ngOnInit(): void {
+    this.loadRecords();
+  }
+
+  usersList: any[] = [];
+
+  loadRecords() {
+    this.loadingService.show();
+    this.userService
+      .getAllUsers()
+      .pipe(finalize(() => this.loadingService.hide()))
+      .subscribe({
+        next: (response) => {
+          if (response.success === AppConstants.SUCCESS_STATUS) {
+            this.usersList = response.data;
+            this.toast.success(response.message);
+          }
+        },
+        error: () => {
+          this.toast.error(AppConstants.TOAST_ERROR);
+        },
+      });
+  }
+}
+
+
+
+
+=========================================   Shared service ============================================================
+
+
+// loading.ts 
+
+import { Injectable } from '@angular/core';
+import { BehaviorSubject } from 'rxjs';
+
+@Injectable({
+  providedIn: 'root',
+})
+export class Loading {
+  private loadingSubject = new BehaviorSubject<boolean>(false);
+  isLoading$ = this.loadingSubject.asObservable();
+
+  show() {
+    this.loadingSubject.next(true);
+  }
+
+  hide() {
+    this.loadingSubject.next(false);
+  }
+}
+
+
+
+
+// cities.ts 
+
+
+import { Injectable } from '@angular/core';
+import { BehaviorSubject } from 'rxjs';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class Cities {
+
+  private citiesSubject = new BehaviorSubject<string[]>([]);
+  cities$ = this.citiesSubject.asObservable();
+
+  setCities(cities: string[]) {
+    this.citiesSubject.next(cities);
+  }
+
+  // getCities() {
+  //   return this.citiesSubject.asObservable();
+  // }
+
+
+  // // ✅ add getCities method
+  // getCities(): string[] {
+  //   return this.citiesSubject.getValue(); // returns the latest city list
+  // }
+
+}
+
+
+
+
+--------------------------------------  AppConstants.ts
+
+
+export class AppConstants {
+  public static readonly API_BASE_URL = 'http://localhost:5000/app';
+  public static readonly ERROR_TEXT = 'error';
+  public static readonly SUCCESS_STATUS = true;
+  public static readonly CREATE = 'Create';
+  public static readonly UPDATE = 'Update';
+  public static readonly ADD = 'Add';
+  public static readonly VIEW = 'View';
+
+  public static readonly TOAST_ERROR = 'Failed';
+
+  public static readonly CREATE_API = '/create';
+  public static readonly UPDATE_API = '/update';
+  public static readonly DELETE_API = '/delete';
+  public static readonly READ_ALL_API = '/read-all';
+  public static readonly READ_API = '/read';
+}
+
+
+
+
+================ app.html 
+
+
+app
+<!-- 
+<a [routerLink]="['/create']">Create</a>
+<a [routerLink]="['/update']">Update</a> -->
+
+<a routerLink="">Home</a>
+<a routerLink="create">Create</a>
+<a routerLink="update">Update</a>
+
+<!-- 
+<nav>
+  <a routerLink="/" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: true }"
+    >Home</a
+  >
+  <a routerLink="/create" routerLinkActive="active-link">Create</a>
+  <a routerLink="/update" routerLinkActive="active-link">Update</a>
+</nav> -->
+
+<router-outlet></router-outlet>
+
+
+
+
+==============  app.ts 
+
+import { Component, signal } from '@angular/core';
+import { RouterLink, RouterOutlet } from '@angular/router';
+
+@Component({
+  selector: 'app-root',
+  // imports: [RouterOutlet, RouterLink, RouterLinkActive],
+
+  imports: [RouterOutlet, RouterLink],
+  templateUrl: './app.html',
+  styleUrl: './app.scss',
+})
+export class App {
+  protected readonly title = signal('angular-api');
+}
+
+
+
+
+================== app.config.ts 
+
+
+import { provideHttpClient } from '@angular/common/http';
+import {
+  ApplicationConfig,
+  provideBrowserGlobalErrorListeners,
+  provideZonelessChangeDetection,
+} from '@angular/core';
+import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
+import { provideRouter } from '@angular/router';
+import { provideToastr } from 'ngx-toastr';
+import { routes } from './app.routes';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideBrowserGlobalErrorListeners(),
+    provideZonelessChangeDetection(),
+    provideRouter(routes),
+    provideHttpClient(),
+    provideToastr({
+      timeOut: 3000,
+      positionClass: 'toast-top-right',
+      preventDuplicates: true,
+    }),
+    provideAnimationsAsync(),
+  ],
+};
+
+
+
+
+
+================================= app.routes.ts 
+
+import { Routes } from '@angular/router';
+import { Create } from './component/create/create';
+import { Home } from './component/home/home';
+import { Update } from './component/update/update';
+
+export const routes: Routes = [
+  { path: '', component: Home },
+  { path: 'create', component: Create },
+  { path: 'update', component: Update },
+  { path: '**', redirectTo: '' },
+
+
+];
+
+
+
+
+
+
+
